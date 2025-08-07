@@ -1,0 +1,41 @@
+2025-08-07 09:57:40,359 - __main__ - INFO - Инициализация базы данных по пути: c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\bot_database.db
+2025-08-07 09:57:40,363 - __main__ - WARNING - Обнаружены существующие таблицы: users, tests, submissions, helpers, helper_requests
+2025-08-07 09:57:44,483 - __main__ - INFO - Удаление существующих таблиц...
+2025-08-07 09:57:44,512 - __main__ - INFO - Удаление таблиц завершено
+2025-08-07 09:57:44,512 - __main__ - INFO - Создание таблиц...
+2025-08-07 09:57:44,528 - __main__ - INFO - Используется schema.sql для создания таблиц
+2025-08-07 09:57:44,566 - __main__ - INFO - Проверка структуры базы данных...
+2025-08-07 09:57:44,570 - __main__ - INFO - Проверка структуры завершена успешно
+2025-08-07 09:57:44,571 - __main__ - INFO - База данных успешно инициализирована!
+2025-08-07 10:34:22,434 - __main__ - INFO - Инициализация базы данных по пути: c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\bot_database.db
+2025-08-07 10:34:22,436 - __main__ - WARNING - Обнаружены существующие таблицы: users, tests, submissions, helpers, helper_requests
+2025-08-07 10:34:23,119 - __main__ - INFO - Удаление существующих таблиц...
+2025-08-07 10:34:23,125 - __main__ - ERROR - Ошибка при инициализации: FOREIGN KEY constraint failed
+Traceback (most recent call last):
+  File "c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\setup_db.py", line 125, in setup_database
+    drop_existing_tables(cursor, existing_tables)
+  File "c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\setup_db.py", line 151, in drop_existing_tables
+    cursor.execute(f"DROP TABLE IF EXISTS {table}")
+sqlite3.IntegrityError: FOREIGN KEY constraint failed
+2025-08-07 10:34:47,416 - __main__ - INFO - Инициализация базы данных по пути: c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\bot_database.db
+2025-08-07 10:34:47,418 - __main__ - WARNING - Обнаружены существующие таблицы: users, tests, submissions, helpers, helper_requests
+2025-08-07 10:34:47,862 - __main__ - INFO - Удаление существующих таблиц...
+2025-08-07 10:34:47,865 - __main__ - ERROR - Ошибка при инициализации: FOREIGN KEY constraint failed
+Traceback (most recent call last):
+  File "c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\setup_db.py", line 125, in setup_database
+    drop_existing_tables(cursor, existing_tables)
+  File "c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\setup_db.py", line 151, in drop_existing_tables
+    cursor.execute(f"DROP TABLE IF EXISTS {table}")
+sqlite3.IntegrityError: FOREIGN KEY constraint failed
+2025-08-07 10:35:02,920 - __main__ - INFO - Инициализация базы данных по пути: c:\Users\ilyos\OneDrive\Desktop\tests\bot\database\bot_database.db
+2025-08-07 10:35:02,922 - __main__ - INFO - Создание таблиц...
+2025-08-07 10:35:02,926 - __main__ - INFO - Используется schema.sql для создания таблиц
+2025-08-07 10:35:02,973 - __main__ - INFO - Проверка структуры базы данных...
+2025-08-07 10:35:02,975 - __main__ - INFO - Проверка структуры завершена успешно
+2025-08-07 10:35:02,976 - __main__ - INFO - База данных успешно инициализирована!
+2025-08-07 12:53:43,404 - __main__ - INFO - Инициализация базы данных по пути: c:\Users\ilyos\OneDrive\Desktop\TSL\bot\database\bot_database.db
+2025-08-07 12:53:43,425 - __main__ - INFO - Создание таблиц...
+2025-08-07 12:53:43,430 - __main__ - INFO - Используется schema.sql для создания таблиц
+2025-08-07 12:53:43,477 - __main__ - INFO - Проверка структуры базы данных...
+2025-08-07 12:53:43,479 - __main__ - INFO - Проверка структуры завершена успешно
+2025-08-07 12:53:43,479 - __main__ - INFO - База данных успешно инициализирована!
