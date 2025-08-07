@@ -13,6 +13,7 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     level=logging.INFO
 )
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 logger = logging.getLogger(__name__)
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -230,25 +231,61 @@ def is_super_curator(telegram_id: int) -> bool:
     return telegram_id in SUPER_CURATORS
 
 def get_available_tests(section, telegram_id=None):
-    """Получает доступные тесты для пользователя, исключая пропущенные и уже решенные.
-       Если telegram_id=None, возвращает все тесты из секции без фильтрации.
-    """
+    """Gets available tests for user with debugging"""
     from datetime import datetime
     import json
+    import logging
 
+    logger = logging.getLogger(__name__)
+    
     with get_connection() as conn:
         cursor = conn.cursor()
         now = datetime.now().isoformat()
-
+        
+        # Debug information
+        logger.info(f"🔍 Searching tests for section: '{section}', user: {telegram_id}")
+        
+        # First check all tests in this section
+        cursor.execute("""
+            SELECT id, name, section, available_from
+            FROM tests 
+            WHERE LOWER(section) = LOWER(?)
+        """, (section,))
+        
+        all_section_tests = cursor.fetchall()
+        logger.info(f"📊 Total tests in section '{section}': {len(all_section_tests)}")
+        
+        for test in all_section_tests:
+            logger.info(f"  - ID: {test[0]}, Name: '{test[1]}', Section: '{test[2]}', Available: {test[3]}")
+        
+        # Check time-available tests
+        cursor.execute("""
+            SELECT id, name, available_from
+            FROM tests 
+            WHERE LOWER(section) = LOWER(?)
+              AND available_from <= ?
+        """, (section, now))
+        
+        time_available_tests = cursor.fetchall()
+        logger.info(f"⏰ Time-available tests: {len(time_available_tests)}")
+        
         if telegram_id:
-            # Получаем ID пользователя
+            # Get user ID
             cursor.execute("SELECT id FROM users WHERE telegram_id = ?", (telegram_id,))
             user_row = cursor.fetchone()
             if not user_row:
-                return []  # пользователь не зарегистрирован
+                logger.warning(f"❌ User with telegram_id {telegram_id} not found in DB")
+                return []
+            
             user_id = user_row[0]
+            logger.info(f"👤 User ID in DB: {user_id}")
+            
+            # Check user submissions
+            cursor.execute("SELECT test_id FROM submissions WHERE user_id = ?", (user_id,))
+            submitted_tests = [row[0] for row in cursor.fetchall()]
+            logger.info(f"📝 Already submitted tests: {submitted_tests}")
 
-            # Только доступные тесты, не решённые пользователем
+            # Main query with filtering
             cursor.execute("""
                 SELECT t.id, t.name, t.file_path, t.correct_answers, t.duration_minutes
                 FROM tests t
@@ -260,20 +297,24 @@ def get_available_tests(section, telegram_id=None):
                 ORDER BY t.available_from DESC
             """, (section, now, user_id))
         else:
-            # Возвращаем все тесты без фильтрации по пользователю
+            logger.info("👥 Getting all tests without user filtering")
+            # Return all tests without user filtering
             cursor.execute("""
                 SELECT t.id, t.name, t.file_path, t.correct_answers, t.duration_minutes
                 FROM tests t
-                WHERE t.section = ?
+                WHERE LOWER(t.section) = LOWER(?)
                   AND t.available_from <= ?
                 ORDER BY t.available_from DESC
             """, (section, now))
 
         tests = cursor.fetchall()
+        logger.info(f"✅ Found available tests: {len(tests)}")
 
     test_list = []
     for test_row in tests:
         test_id, name, file_path, correct_answers, duration_minutes = test_row
+        
+        logger.info(f"  Processing test: ID={test_id}, Name='{name}'")
 
         parsed_answers = []
         if correct_answers:
@@ -297,7 +338,96 @@ def get_available_tests(section, telegram_id=None):
 
     return test_list
 
+# Also add function to check DB structure
+def debug_database_structure():
+    """Debug database structure"""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        
+        try:
+            # Check tests table structure
+            cursor.execute("PRAGMA table_info(tests)")
+            test_columns = cursor.fetchall()
+            
+            logger.info("🏗️ Tests table structure:")
+            for col in test_columns:
+                logger.info(f"  - {col[1]} ({col[2]})")
+            
+            # Check all sections in DB
+            cursor.execute("SELECT DISTINCT section FROM tests")
+            sections = cursor.fetchall()
+            
+            logger.info(f"📚 Sections in DB ({len(sections)}):")
+            for section in sections:
+                logger.info(f"  - '{section[0]}'")
+                
+                # Count tests in each section
+                cursor.execute("SELECT COUNT(*) FROM tests WHERE section = ?", (section[0],))
+                count = cursor.fetchone()[0]
+                logger.info(f"    └── Tests: {count}")
+            
+            # Check users table
+            cursor.execute("PRAGMA table_info(users)")
+            user_columns = cursor.fetchall()
+            
+            logger.info("🏗️ Users table structure:")
+            for col in user_columns:
+                logger.info(f"  - {col[1]} ({col[2]})")
+                
+        except Exception as e:
+            logger.error(f"❌ Error checking DB structure: {e}")
 
+# In your take_test handler change to:
+async def take_test_handler_fixed(update, context):
+    """Fixed test taking handler"""
+    
+    user_id = update.effective_user.id
+    
+    # Get section from callback data
+    callback_data = update.callback_query.data
+    section = callback_data.split('_')[2]  # take_test_Math -> Math
+    
+    logger.info(f"👤 User {user_id} selected section: '{section}'")
+    
+    # Run DB structure debug (only on first run)
+    debug_database_structure()
+    
+    # Use fixed function
+    available_tests = get_available_tests(section, user_id)
+    
+    logger.info(f"📊 Found {len(available_tests)} available tests")
+    
+    if not available_tests:
+        await update.callback_query.edit_message_text(
+            f"❌ Sorry, no available tests for section '{section}'.\n"
+            f"Possible reasons:\n"
+            f"• All tests already completed\n" 
+            f"• Tests not yet activated\n"
+            f"• Incorrect section name"
+        )
+        return
+    
+    # Create keyboard with tests
+    keyboard = []
+    for test in available_tests:
+        keyboard.append([
+            InlineKeyboardButton(
+                f"📝 {test['name']}", 
+                callback_data=f"start_test_{test['id']}"
+            )
+        ])
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="back_to_subjects")])
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    
+    await update.callback_query.edit_message_text(
+        f"📚 Available tests for section {section}:\n\n"
+        f"Choose a test to take:",
+        reply_markup=reply_markup
+    )
 def get_test_by_id(test_id: int):
     """Получает тест по ID"""
     with get_connection() as conn:
